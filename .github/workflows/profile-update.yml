@@ -81,44 +81,8 @@ jobs:
           git commit -m "${{ needs.analyze.outputs.commit_msg }}" || exit 0
           git push origin HEAD:main
 
-  deploy-site:
-    needs: analyze
-    if: needs.analyze.outputs.changed == 'true'
-    runs-on: ubuntu-latest
-    env:
-      HAS_PAT: ${{ secrets.GH_PAT != '' }}
-    steps:
-      - name: Download Artifacts
-        if: env.HAS_PAT == 'true'
-        uses: actions/download-artifact@v4
-        with:
-          name: profile-assets
-
-      - uses: actions/checkout@v4
-        if: env.HAS_PAT == 'true'
-        with:
-          repository: JoshuaGlaZ/joshuaglaz.github.io
-          token: ${{ secrets.GH_PAT }}
-          path: site
-
-      - name: Update Site Snippet
-        if: env.HAS_PAT == 'true'
-        run: |
-          mkdir -p site/_snippets
-          cp .workflows/progress.txt site/_snippets/progress.txt
-
-      - name: Commit & Push Site
-        if: env.HAS_PAT == 'true'
-        working-directory: site
-        run: |
-          git config --local user.name "github-actions[bot]"
-          git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add _snippets/progress.txt
-          git commit -m "${{ needs.analyze.outputs.commit_msg }}" || exit 0
-          git push
-
   notify:
-    needs: [analyze, deploy-main, deploy-site]
+    needs: [analyze, deploy-main]
     if: always() && needs.analyze.outputs.changed == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -128,5 +92,4 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "- **Progress**: ${{ needs.analyze.outputs.progress }}%" >> $GITHUB_STEP_SUMMARY
           echo "- **Main Repo**: ${{ needs.deploy-main.result }}" >> $GITHUB_STEP_SUMMARY
-          echo "- **Site Repo**: ${{ needs.deploy-site.result }}" >> $GITHUB_STEP_SUMMARY
           echo "- **Timestamp**: $(date -u '+%Y-%m-%d %H:%M:%S UTC')" >> $GITHUB_STEP_SUMMARY
